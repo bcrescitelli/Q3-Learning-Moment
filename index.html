@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Q3 Learning Moments</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            /* STRICT LinkedIn Brand Palette */
+            --li-blue: #0A66C2;       
+            --li-black: #191919;      
+            --li-white: #FFFFFF;      
+            --li-yellow: #F8C77E;     
+            --li-ice: #E0F0FF;        
+            --li-sand: #EAE6DF;       
+            --li-bg: #F3F2EF;         
+            
+            --radius-lg: 24px;
+            --radius-pill: 999px;
+            --border-thick: 3px solid var(--li-black);
+            
+            /* High-energy hard shadows */
+            --shadow-base: 6px 6px 0px var(--li-black);
+            --shadow-hover: 12px 12px 0px var(--li-black);
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--li-bg);
+            color: var(--li-black);
+            margin: 0;
+            padding: 0 0 4rem 0; 
+            line-height: 1.5;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 3rem;
+        }
+
+        /* HIGH-ENERGY HERO */
+        .hero {
+            text-align: center;
+            padding: 5rem 0 1rem 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .hero h1 {
+            font-size: clamp(3.5rem, 7vw, 6rem);
+            font-weight: 900;
+            line-height: 1;
+            margin: 0 0 1.5rem 0;
+            letter-spacing: -2.5px;
+            color: var(--li-black);
+            text-transform: uppercase;
+        }
+
+        .highlight {
+            background-color: var(--li-yellow);
+            padding: 0 1rem;
+            border-radius: 8px;
+            border: var(--border-thick);
+            box-shadow: 4px 4px 0px var(--li-black);
+            display: inline-block;
+            transform: rotate(-2deg);
+            transition: transform 0.3s ease;
+        }
+
+        .hero:hover .highlight { transform: rotate(1deg) scale(1.05); }
+
+        .workflow-nodes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-top: 2rem;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .node {
+            background: var(--li-white);
+            border: var(--border-thick);
+            padding: 0.75rem 1.5rem;
+            border-radius: var(--radius-pill);
+            font-weight: 800;
+            font-size: 1rem;
+            box-shadow: 4px 4px 0px var(--li-black);
+        }
+
+        .node.active { background: var(--li-blue); color: var(--li-white); }
+        .connector { width: 40px; height: 3px; background: var(--li-black); }
+
+        /* EQUAL REAL ESTATE BENTO GRID */
+        .bento-layout {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr); 
+            gap: 2rem;
+        }
+
+        .card {
+            background: var(--li-white);
+            border-radius: var(--radius-lg);
+            border: var(--border-thick);
+            padding: 2.5rem;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            box-shadow: var(--shadow-base);
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        .card-hover:hover {
+            transform: translate(-6px, -6px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .card-top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1.5rem;
+        }
+
+        .badges-left { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+        
+        .card-li { background: var(--li-ice); }
+        .card-ai { background: var(--li-sand); }
+
+        /* Time Badges & Standard Badges */
+        .badge {
+            background: var(--li-white);
+            color: var(--li-black);
+            border: var(--border-thick);
+            padding: 0.4rem 0.8rem;
+            border-radius: var(--radius-pill);
+            font-size: 0.8rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            box-shadow: 2px 2px 0px var(--li-black);
+            display: inline-block;
+        }
+
+        .time-badge {
+            background: var(--li-black);
+            color: var(--li-yellow);
+        }
+
+        /* Floating Knowledge Drop Tooltips */
+        .knowledge-drop {
+            width: 32px;
+            height: 32px;
+            background: var(--li-blue);
+            color: var(--li-white);
+            border: 2px solid var(--li-black);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            cursor: help;
+            position: relative;
+            box-shadow: 2px 2px 0px var(--li-black);
+            animation: gentle-pulse 3s infinite;
+        }
+
+        @keyframes gentle-pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .tooltip-text {
+            visibility: hidden;
+            width: 200px;
+            background-color: var(--li-black);
+            color: var(--li-white);
+            text-align: center;
+            border-radius: 8px;
+            padding: 1rem;
+            position: absolute;
+            z-index: 10;
+            top: 150%;
+            right: 0;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: none;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        .tooltip-text::after {
+            content: "";
+            position: absolute;
+            bottom: 100%;
+            right: 10px;
+            margin-left: -5px;
+            border-width: 5px;
+            border-style: solid;
+            border-color: transparent transparent var(--li-black) transparent;
+        }
+
+        .knowledge-drop:hover .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        /* Massive Typographic Stats */
+        .editorial-stat {
+            font-size: 3.5rem;
+            font-weight: 900;
+            line-height: 0.95;
+            letter-spacing: -2px;
+            margin: 0.5rem 0 1.5rem 0;
+            text-transform: uppercase;
+        }
+        
+        .sub-headline {
+            font-size: 1.25rem;
+            font-weight: 800;
+            margin-bottom: 0.25rem;
+            color: var(--li-blue);
+        }
+
+        /* Fully Responsive Iframe Video Box */
+        .vid-box {
+            width: 100%;
+            aspect-ratio: 16 / 9; /* Forces a perfect widescreen ratio */
+            height: auto;
+            background: var(--li-black);
+            border-radius: 12px;
+            border: var(--border-thick);
+            margin-top: auto;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .vid-box iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+        }
+
+        /* EMBEDDED FORM CARD */
+        .card-form {
+            grid-column: span 2; 
+            background: var(--li-yellow);
+            padding: 3.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .form-header-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            border-bottom: var(--border-thick);
+            padding-bottom: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .form-header-container h2 { font-size: 2.8rem; margin: 0; font-weight: 900; letter-spacing: -1px;}
+        
+        .status-pill {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: var(--li-white);
+            border: var(--border-thick);
+            padding: 0.5rem 1rem;
+            border-radius: var(--radius-pill);
+            font-weight: 800;
+            box-shadow: 2px 2px 0px var(--li-black);
+        }
+
+        .pulse-dot {
+            width: 10px;
+            height: 10px;
+            background-color: #22c55e;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+        }
+
+        .iframe-wrapper {
+            background: var(--li-white);
+            border: var(--border-thick);
+            border-radius: 16px;
+            box-shadow: var(--shadow-base);
+            width: 100%;
+            height: 520px; 
+            overflow: hidden;
+            position: relative;
+        }
+
+        .iframe-wrapper iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            margin-top: -30px; 
+            height: calc(100% + 30px);
+        }
+
+        /* Confetti Completion Hack Button */
+        .completion-btn {
+            background: var(--li-black);
+            color: var(--li-white);
+            border: var(--border-thick);
+            padding: 1.25rem;
+            font-size: 1.25rem;
+            font-weight: 900;
+            border-radius: var(--radius-lg);
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.2s ease;
+            box-shadow: var(--shadow-base);
+            text-align: center;
+            margin-top: 1rem;
+        }
+
+        .completion-btn:hover {
+            transform: translate(-4px, -4px);
+            box-shadow: var(--shadow-hover);
+            background: var(--li-blue);
+        }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .bento-layout { grid-template-columns: 1fr; }
+            .card-form { padding: 2rem; }
+            .form-header-container { flex-direction: column; align-items: flex-start; gap: 1rem; }
+            .connector { display: none; }
+            .editorial-stat { font-size: 2.8rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        
+        <header class="hero">
+            <h1>Q3 <span class="highlight">Learning</span><br>Moments</h1>
+            <p style="font-size: 1.25rem; max-width: 700px; font-weight: 600; margin-bottom: 2rem;">
+                Master the latest updates. Choose your path, watch the highlights, and unlock your personalized curriculum.
+            </p>
+            
+            <div class="workflow-nodes">
+                <div class="node">1. Watch Highlights</div>
+                <div class="connector"></div>
+                <div class="node active">2. Take Assessment</div>
+                <div class="connector"></div>
+                <div class="node">3. Build Curriculum</div>
+            </div>
+        </header>
+
+        <section class="bento-layout">
+            
+            <article class="card card-hover card-ai">
+                <div class="card-top-bar">
+                    <div class="badges-left">
+                        <span class="badge">Core Topic</span>
+                        <span class="badge time-badge">⏱ 3 Min Watch</span>
+                    </div>
+                    <div class="knowledge-drop">!
+                        <span class="tooltip-text">Did you know? Teams pitching quality of hire over speed see a 45% increase in AD engagement.</span>
+                    </div>
+                </div>
+                
+                <div class="sub-headline">AI Enhancements in Hire</div>
+                <h2 class="editorial-stat">Quality <br>> Speed</h2>
+                
+                <div class="vid-box">
+                    <iframe src="https://microsoft.sharepoint.com/teams/LTSProductTraining/_layouts/15/embed.aspx?UniqueId=c2a7361f-1a7d-41c8-a67e-b7f0a18fd998&embed=%7B%22ust%22%3Atrue%2C%22hv%22%3A%22CopyEmbedCode%22%7D&referrer=StreamWebApp&referrerScenario=EmbedDialog.Create" frameborder="0" scrolling="no" allowfullscreen title="DEMO Hiring Assistant Learning Moment Video.mp4"></iframe>
+                </div>
+            </article>
+
+            <article class="card card-hover card-li">
+                <div class="card-top-bar">
+                    <div class="badges-left">
+                        <span class="badge">Skill Building</span>
+                        <span class="badge time-badge">⏱ 2 Min Watch</span>
+                    </div>
+                    <div class="knowledge-drop">!
+                        <span class="tooltip-text">Clients using the new Career Hub upskill their workforce 2x faster than traditional methods.</span>
+                    </div>
+                </div>
+                
+                <div class="sub-headline">LinkedIn Learning Career Hub</div>
+                <h2 class="editorial-stat">Upskill<br>Faster</h2>
+                
+                <div class="vid-box">
+                    <iframe src="https://microsoft.sharepoint.com/teams/LTSProductTraining/_layouts/15/embed.aspx?UniqueId=c2a7361f-1a7d-41c8-a67e-b7f0a18fd998&embed=%7B%22ust%22%3Atrue%2C%22hv%22%3A%22CopyEmbedCode%22%7D&referrer=StreamWebApp&referrerScenario=EmbedDialog.Create" frameborder="0" scrolling="no" allowfullscreen title="DEMO Hiring Assistant Learning Moment Video.mp4"></iframe>
+                </div>
+            </article>
+
+            <article class="card card-form">
+                <div class="form-header-container">
+                    <div>
+                        <h2>Find Your Focus</h2>
+                        <p style="margin: 0; font-size: 1.2rem; font-weight: 600; color: #444;">Complete the form below to generate your bespoke Q3 curriculum.</p>
+                    </div>
+                    <div class="status-pill">
+                        <div class="pulse-dot"></div>
+                        SYSTEM ACTIVE
+                    </div>
+                </div>
+
+                <div class="iframe-wrapper">
+                    <iframe 
+                        src="https://forms.microsoft.com/Pages/ResponsePage.aspx?id=v4j5cvGGr0GRqy180BHbRxG9sjwx6aFHrcnA83twCTZUMUpaVVJYTFo0SVRFS1IwS0YzMFFRM1ZTRS4u&embed=true" 
+                        frameborder="0" 
+                        marginwidth="0" 
+                        marginheight="0" 
+                        allowfullscreen 
+                        webkitallowfullscreen 
+                        mozallowfullscreen 
+                        msallowfullscreen>
+                    </iframe>
+                </div>
+
+                <button class="completion-btn" id="finishBtn" onclick="triggerConfetti()">
+                    Done? Mark as Complete
+                </button>
+            </article>
+
+        </section>
+    </div>
+
+    <script>
+        function triggerConfetti() {
+            // Blast confetti using LinkedIn brand colors
+            confetti({
+                particleCount: 150,
+                spread: 80,
+                origin: { y: 0.6 },
+                colors: ['#0A66C2', '#F8C77E', '#FFFFFF', '#191919'],
+                disableForReducedMotion: true
+            });
+
+            // Update button state for that dopamine hit
+            const btn = document.getElementById('finishBtn');
+            btn.innerHTML = "✨ PATH UNLOCKED!";
+            btn.style.backgroundColor = "var(--li-blue)";
+            btn.style.color = "var(--li-white)";
+            btn.style.boxShadow = "none";
+            btn.style.transform = "translate(4px, 4px)";
+        }
+    </script>
+</body>
+</html>
